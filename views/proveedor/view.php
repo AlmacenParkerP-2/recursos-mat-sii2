@@ -63,17 +63,19 @@ $formato3 = \app\models\RequisicionBienes::findOne(['proveedor_id' => $model->id
         <div class="card-body">
             <div class="row text-center">
                 
-                <!-- PASO 1 -->
+                <!-- PASO 1: Selección (FO-01) -->
                 <div class="col-md-3">
                     <h5 class="fw-bold">Paso 1: Selección (FO-01)</h5>
                     <?php if (!$formato1): ?>
-                        <p class="text-muted small">Pendiente evaluación.</p>
+                        <p class="text-muted small">No se ha evaluado comercialmente.</p>
                         <?= Html::a('Evaluar Registro', ['seleccion-proveedor/create', 'proveedor_id' => $model->id], ['class' => 'btn btn-primary btn-sm']) ?>
                     <?php else: ?>
                         <p class="text-success font-weight-bold mb-1">✓ Completado</p>
+                        <p class="small mb-2">Puntos: <strong><?= $formato1->total_puntos ?></strong></p>
                         <?= Html::a('Ver FO-01', ['seleccion-proveedor/view', 'id' => $formato1->id], ['class' => 'btn bg-secondary text-white btn-sm']) ?>
                     <?php endif; ?>
                 </div>
+
 
                 <!-- PASO 2 -->
                 <div class="col-md-3 <?= !$formato1 ? 'opacity-50' : '' ?>">
