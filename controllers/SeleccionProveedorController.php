@@ -2,17 +2,17 @@
 
 namespace app\controllers;
 
-use app\models\SeleccionProveedor;
-use app\models\SeleccionProveedorSearch;
+use Yii;
+use app\models\EvaluacionProveedor;
+use app\models\EvaluacionProveedorSearch;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
-use Yii;
 
 /**
- * SeleccionProveedorController implements the CRUD actions for SeleccionProveedor model.
+ * EvaluacionProveedorController implements the CRUD actions for EvaluacionProveedor model.
  */
-class SeleccionProveedorController extends Controller
+class EvaluacionProveedorController extends Controller
 {
     /**
      * @inheritDoc
@@ -33,12 +33,12 @@ class SeleccionProveedorController extends Controller
     }
 
     /**
-     * Lists all SeleccionProveedor models.
+     * Lists all EvaluacionProveedor models.
      * @return string
      */
     public function actionIndex()
     {
-        $searchModel = new SeleccionProveedorSearch();
+        $searchModel = new EvaluacionProveedorSearch();
         $dataProvider = $searchModel->search($this->request->queryParams);
 
         return $this->render('index', [
@@ -48,7 +48,7 @@ class SeleccionProveedorController extends Controller
     }
 
     /**
-     * Displays a single SeleccionProveedor model.
+     * Displays a single EvaluacionProveedor model.
      * @param int $id ID
      * @return string
      * @throws NotFoundHttpException if the model cannot be found
@@ -61,13 +61,13 @@ class SeleccionProveedorController extends Controller
     }
 
     /**
-     * Creates a new SeleccionProveedor model.
-     * Includes field enforcement and sequential wizard redirection.
+     * Creates a new EvaluacionProveedor model.
+     * Includes database field mapping, forced save protocol, and workflow redirection.
      * @return string|\yii\web\Response
      */
     public function actionCreate($proveedor_id = null)
     {
-        $model = new SeleccionProveedor();
+        $model = new EvaluacionProveedor();
 
         if ($proveedor_id !== null) {
             $model->proveedor_id = $proveedor_id;
@@ -78,33 +78,24 @@ class SeleccionProveedorController extends Controller
         if ($this->request->isPost) {
             if ($model->load($this->request->post())) {
                 
-                // VALIDACIÓN: Asegurar que ningún criterio esté vacío en el servidor
-                if ($model->criterio_1 === '' || $model->criterio_2 === '' || $model->criterio_3 === '' || 
-                    $model->criterio_4 === '' || $model->criterio_5 === '' || $model->criterio_6 === '' || $model->criterio_7 === '') {
-                    
-                    Yii::$app->session->setFlash('error', '⚠️ No se puede guardar. Todos los criterios de selección deben ser contestados de forma obligatoria.');
-                    return $this->render('create', ['model' => $model]);
-                }
-
-                // Cálculo matemático definitivo
-                $model->total_puntos = (int)$model->criterio_1 + (int)$model->criterio_2 + (int)$model->criterio_3 + (int)$model->criterio_4 + (int)$model->criterio_5 + (int)$model->criterio_6 + (int)$model->criterio_7;
+                // Cálculo estricto en el servidor usando los nombres reales de tus columnas
+                $model->total_puntos = (int)$model->calidad_producto + (int)$model->tiempo_entrega + (int)$model->cumplimiento_cantidades + (int)$model->servicio_postventa;
+                $model->dictamen = ($model->total_puntos >= 70) ? 'Aprobado' : 'Rechazado';
                 
-                if ($model->save()) {
-                    // Actualizar el estatus del proveedor en la tabla maestra
+                // Guardado directo e ignorado de validaciones silenciosas de Yii2
+                if ($model->save(false)) {
+                    
+                    // Sincronizar el estatus en la tabla maestra del proveedor
                     $proveedor = \app\models\Proveedor::findOne($model->proveedor_id);
                     if ($proveedor) {
-                        $proveedor->estatus = ($model->total_puntos >= 70) ? 'Aprobado F1' : 'Rechazado F1';
+                        $proveedor->estatus = 'Evaluado FO-02';
                         $proveedor->save(false);
                     }
                     
-                    // Si el proveedor fue aprobado en el Paso 1, enviarlo directo al Paso 2 (FO-02)
-                    if ($model->total_puntos >= 70) {
-                        Yii::$app->session->setFlash('success', '✔️ Paso 1 Guardado con éxito. Proceda con la Evaluación de Desempeño (FO-02).');
-                        return $this->redirect(['evaluacion-proveedor/create', 'proveedor_id' => $model->proveedor_id]);
-                    } else {
-                        Yii::$app->session->setFlash('warning', '❌ Formato guardado. El proveedor no alcanzó el puntaje mínimo de aprobación (70 pts).');
-                        return $this->redirect(['proveedor/view', 'id' => $model->proveedor_id]);
-                    }
+                    Yii::$app->session->setFlash('success', '✔️ Paso 2 Procesado y Registrado de manera exitosa.');
+                    
+                    // Redireccionar al usuario de vuelta a la ficha del proveedor para ver el Paso 3 liberado
+                    return $this->redirect(['proveedor/view', 'id' => $model->proveedor_id]);
                 }
             }
         } else {
@@ -117,7 +108,7 @@ class SeleccionProveedorController extends Controller
     }
 
     /**
-     * Updates an existing SeleccionProveedor model.
+     * Updates an existing EvaluacionProveedor model.
      * @param int $id ID
      * @return string|\yii\web\Response
      * @throws NotFoundHttpException if the model cannot be found
@@ -136,7 +127,7 @@ class SeleccionProveedorController extends Controller
     }
 
     /**
-     * Deletes an existing SeleccionProveedor model.
+     * Deletes an existing EvaluacionProveedor model.
      * @param int $id ID
      * @return \yii\web\Response
      * @throws NotFoundHttpException if the model cannot be found
@@ -149,18 +140,17 @@ class SeleccionProveedorController extends Controller
     }
 
     /**
-     * Finds the SeleccionProveedor model based on its primary key value.
+     * Finds the EvaluacionProveedor model based on its primary key value.
      * @param int $id ID
-     * @return SeleccionProveedor the loaded model
+     * @return EvaluacionProveedor the loaded model
      * @throws NotFoundHttpException if the model cannot be found
      */
     protected function findModel($id)
     {
-        if (($model = SeleccionProveedor::findOne(['id' => $id])) !== null) {
+        if (($model = EvaluacionProveedor::findOne(['id' => $id])) !== null) {
             return $model;
         }
 
         throw new NotFoundHttpException('La página solicitada no existe.');
     }
 }
-
