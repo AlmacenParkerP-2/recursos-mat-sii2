@@ -29,14 +29,11 @@ use yii\widgets\ActiveForm;
     </div>
 
     <div class="row">
-        <div class="col-md-4">
+        <div class="col-md-6">
             <?= $form->field($model, 'telefono')->textInput(['maxlength' => true])->label('Teléfono de Contacto') ?>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-6">
             <?= $form->field($model, 'correo_electronico')->textInput(['maxlength' => true, 'type' => 'email'])->label('Correo Electrónico') ?>
-        </div>
-        <div class="col-md-4">
-            <?= $form->field($model, 'contacto_comercial')->textInput(['maxlength' => true])->label('Contacto Comercial (Nombre)') ?>
         </div>
     </div>
 

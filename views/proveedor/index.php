@@ -10,43 +10,77 @@ use yii\grid\GridView;
 /** @var app\models\ProveedorSearch $searchModel */
 /** @var yii\data\ActiveDataProvider $dataProvider */
 
-$this->title = 'Proveedors';
+$this->title = 'Catálogo de Proveedores';
 $this->params['breadcrumbs'][] = $this->title;
 ?>
 <div class="proveedor-index">
 
-    <h1><?= Html::encode($this->title) ?></h1>
+    <div class="d-flex justify-content-between align-items-center my-4">
+        <h2 class="text-dark fw-bold m-0"><?= Html::encode($this->title) ?></h2>
+        <?= Html::a('➕ Registrar Nuevo Proveedor', ['create'], ['class' => 'btn btn-success bg-tecnm border-0 shadow-sm']) ?>
+    </div>
 
-    <p>
-        <?= Html::a('Create Proveedor', ['create'], ['class' => 'btn btn-success']) ?>
-    </p>
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-light text-dark fw-bold">
+            📋 Registros Activos en el Sistema
+        </div>
+        <div class="card-body p-0">
+            <?= GridView::widget([
+                'dataProvider' => $dataProvider,
+                'filterModel' => $searchModel,
+                'tableOptions' => ['class' => 'table table-hover table-striped table-bordered m-0 align-middle'],
+                'layout' => "{items}\n<div class='p-3 border-top d-flex justify-content-between text-muted small'>{summary}{pager}</div>",
+                'columns' => [
+                    [
+                        'attribute' => 'id',
+                        'headerOptions' => ['style' => 'width: 60px;', 'class' => 'text-center'],
+                        'contentOptions' => ['class' => 'text-center fw-bold'],
+                    ],
+                    [
+                        'attribute' => 'nombre_empresa',
+                        'label' => 'Nombre / Razón Social',
+                    ],
+                    [
+                        'attribute' => 'domicilio',
+                        'label' => 'Dirección',
+                    ],
+                    [
+                        'attribute' => 'telefono',
+                        'label' => 'Teléfono',
+                        'headerOptions' => ['style' => 'width: 140px;'],
+                    ],
+                    [
+                        'attribute' => 'estatus',
+                        'label' => 'Estatus Actual',
+                        'format' => 'raw',
+                        'headerOptions' => ['style' => 'width: 150px;', 'class' => 'text-center'],
+                        'contentOptions' => ['class' => 'text-center'],
+                        'value' => function ($model) {
+                            $claseBadge = 'bg-secondary';
+                            $estatus = !empty($model->estatus) ? $model->estatus : 'Pendiente';
 
-    <?php // echo $this->render('_search', ['model' => $searchModel]); ?>
+                            if (strpos($estatus, 'Aprobado') !== false) {
+                                $claseBadge = 'bg-success';
+                            } elseif (strpos($estatus, 'Rechazado') !== false) {
+                                $claseBadge = 'bg-danger';
+                            } elseif ($estatus === 'Pendiente') {
+                                $claseBadge = 'bg-info text-dark';
+                            }
 
-    <?= GridView::widget([
-        'dataProvider' => $dataProvider,
-        'filterModel' => $searchModel,
-        'columns' => [
-            ['class' => 'yii\grid\SerialColumn'],
-
-            'id',
-            'nombre_empresa',
-            'domicilio',
-            'ciudad',
-            'telefono',
-            //'correo_electronico',
-            //'propietario_legal',
-            //'rfc',
-            //'estatus',
-            //'created_at',
-            [
-                'class' => ActionColumn::className(),
-                'urlCreator' => function ($action, Proveedor $model, $key, $index, $column) {
-                    return Url::toRoute([$action, 'id' => $model->id]);
-                 }
-            ],
-        ],
-    ]); ?>
-
-
+                            return '<span class="badge ' . $claseBadge . ' fs-6 px-3 py-2 shadow-sm">' . Html::encode($estatus) . '</span>';
+                        },
+                    ],
+                    [
+                        'class' => ActionColumn::className(),
+                        'header' => 'Acciones',
+                        'headerOptions' => ['style' => 'width: 100px;', 'class' => 'text-center'],
+                        'contentOptions' => ['class' => 'text-center'],
+                        'urlCreator' => function ($action, Proveedor $model, $key, $index, $column) {
+                            return Url::toRoute([$action, 'id' => $model->id]);
+                        }
+                    ],
+                ],
+            ]); ?>
+        </div>
+    </div>
 </div>

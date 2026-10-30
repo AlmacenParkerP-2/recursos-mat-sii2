@@ -2,6 +2,7 @@
 use yii\helpers\Html;
 use yii\widgets\DetailView;
 use app\models\SeleccionProveedor;
+use app\models\EvaluacionProveedor;
 
 /** @var yii\web\View $this */
 /** @var app\models\Proveedor $model */
@@ -11,8 +12,9 @@ $this->params['breadcrumbs'][] = ['label' => 'Proveedores', 'url' => ['index']];
 $this->params['breadcrumbs'][] = $this->title;
 \yii\web\YiiAsset::register($this);
 
-// Buscar si este proveedor ya tiene el formato de selección lleno en tu tabla real
+// Buscar estatus de ambos formatos
 $formato1 = SeleccionProveedor::findOne(['proveedor_id' => $model->id]);
+$formato2 = EvaluacionProveedor::findOne(['proveedor_id' => $model->id]);
 ?>
 <div class="proveedor-view">
 
@@ -39,12 +41,11 @@ $formato1 = SeleccionProveedor::findOne(['proveedor_id' => $model->id]);
                     'domicilio',
                     'telefono',
                     'correo_electronico:email',
-                    'contacto_comercial',
                     [
                         'attribute' => 'estatus',
                         'format' => 'raw',
                         'value' => function($model) {
-                            return '<span class="badge bg-info">' . $model->estatus . '</span>';
+                            return '<span class="badge bg-info fs-6">' . $model->estatus . '</span>';
                         }
                     ],
                 ],
@@ -52,7 +53,7 @@ $formato1 = SeleccionProveedor::findOne(['proveedor_id' => $model->id]);
         </div>
     </div>
 
-    <!-- SECCIÓN DE SEGUIMIENTO DE FORMATOS (FLUJO SECUENCIAL) -->
+    <!-- SECCIÓN DE SEGUIMIENTO DE FORMATOS (WIZARD SECUENCIAL) -->
     <div class="card my-4 shadow-sm border-warning">
         <div class="card-header bg-light text-dark font-weight-bold">
             📋 Flujo del Sistema de Gestión de Calidad (Formatos SGI)
@@ -68,16 +69,25 @@ $formato1 = SeleccionProveedor::findOne(['proveedor_id' => $model->id]);
                         <?= Html::a('Evaluar Registro', ['seleccion-proveedor/create', 'proveedor_id' => $model->id], ['class' => 'btn btn-primary btn-sm']) ?>
                     <?php else: ?>
                         <p class="text-success font-weight-bold mb-1">✓ Completado</p>
-                        <p class="small">Puntos: <strong><?= isset($formato1->total_puntos) ? $formato1->total_puntos : $formato1->total ?></strong></p>
-                        <?= Html::a('Ver Formato', ['seleccion-proveedor/view', 'id' => $formato1->id], ['class' => 'btn bg-secondary text-white btn-sm']) ?>
+                        <p class="small mb-2">Puntos: <strong><?= $formato1->total_puntos ?></strong></p>
+                        <?= Html::a('Ver FO-01', ['seleccion-proveedor/view', 'id' => $formato1->id], ['class' => 'btn bg-secondary text-white btn-sm']) ?>
                     <?php endif; ?>
                 </div>
 
                 <!-- PASO 2: Evaluación Continua (FO-02) -->
-                <div class="col-md-3 opacity-50">
+                <div class="col-md-3 <?= !$formato1 ? 'opacity-50' : '' ?>">
                     <h5 class="fw-bold">Paso 2: Evaluación (FO-02)</h5>
-                    <p class="text-danger small">Bloqueado hasta completar Paso 1</p>
-                    <button class="btn btn-warning btn-sm" disabled>Iniciar FO-02</button>
+                    <?php if (!$formato1): ?>
+                        <p class="text-danger small">Bloqueado hasta completar Paso 1</p>
+                        <button class="btn btn-warning btn-sm text-white" disabled>Iniciar FO-02</button>
+                    <?php elseif (!$formato2): ?>
+                        <p class="text-warning small">Listo para evaluar desempeño.</p>
+                        <?= Html::a('Evaluar Desempeño', ['evaluacion-proveedor/create', 'proveedor_id' => $model->id], ['class' => 'btn btn-warning btn-sm text-white']) ?>
+                    <?php else: ?>
+                        <p class="text-success font-weight-bold mb-1">✓ Completado</p>
+                        <p class="small mb-2">Puntos: <strong><?= $formato2->total_puntos ?></strong></p>
+                        <?= Html::a('Ver FO-02', ['evaluacion-proveedor/view', 'id' => $formato2->id], ['class' => 'btn bg-secondary text-white btn-sm']) ?>
+                    <?php endif; ?>
                 </div>
 
                 <!-- PASO 3: Requisiciones (FO-03) -->
