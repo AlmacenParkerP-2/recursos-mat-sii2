@@ -1,20 +1,17 @@
 <?php
-
 use yii\helpers\Html;
 
 /** @var yii\web\View $this */
 /** @var app\models\SeleccionProveedor $model */
 
-$this->title = 'Create Seleccion Proveedor';
-$this->params['breadcrumbs'][] = ['label' => 'Seleccion Proveedors', 'url' => ['index']];
+$this->title = 'Evaluación Inicial del Proveedor';
+$this->params['breadcrumbs'][] = ['label' => 'Catálogo de Proveedores', 'url' => ['proveedor/index']];
 $this->params['breadcrumbs'][] = $this->title;
 ?>
-<div class="seleccion-proveedor-create">
-
-    <h1><?= Html::encode($this->title) ?></h1>
-
-    <?= $this->render('_form', [
-        'model' => $model,
-    ]) ?>
-
+<div class="seleccion-proveedor-create my-4">
+    <div class="container p-0">
+        <?= $this->render('_form', [
+            'model' => $model,
+        ]) ?>
+    </div>
 </div>

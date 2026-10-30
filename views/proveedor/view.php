@@ -63,7 +63,7 @@ $formato3 = \app\models\RequisicionBienes::findOne(['proveedor_id' => $model->id
         <div class="card-body">
             <div class="row text-center">
                 
-                <!-- PASO 1: Selección (FO-01) -->
+                                <!-- PASO 1: Selección (FO-01) -->
                 <div class="col-md-3">
                     <h5 class="fw-bold">Paso 1: Selección (FO-01)</h5>
                     <?php if (!$formato1): ?>
@@ -72,8 +72,7 @@ $formato3 = \app\models\RequisicionBienes::findOne(['proveedor_id' => $model->id
                     <?php else: ?>
                         <p class="text-success font-weight-bold mb-1">✓ Completado</p>
                         <p class="small mb-2">Puntos: <strong><?= $formato1->total_puntos ?></strong></p>
-                        <?= Html::a('Evaluar Registro', ['seleccion-proveedor/create', 'proveedor_id' => $model->id], ['class' => 'btn btn-primary btn-sm']) ?>
-
+                        <?= Html::a('Ver FO-01', ['seleccion-proveedor/view', 'id' => $formato1->id], ['class' => 'btn bg-secondary text-white btn-sm']) ?>
                     <?php endif; ?>
                 </div>
 
