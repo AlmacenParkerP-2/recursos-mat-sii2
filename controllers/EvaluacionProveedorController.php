@@ -33,7 +33,8 @@ class EvaluacionProveedorController extends Controller
     }
 
     /**
-     * Muestra la lista de evaluaciones.
+     * Muestra la lista de todas las evaluaciones de desempeño.
+     * @return string
      */
     public function actionIndex()
     {
@@ -47,7 +48,10 @@ class EvaluacionProveedorController extends Controller
     }
 
     /**
-     * Muestra una sola evaluación.
+     * Muestra el detalle de una sola evaluación de desempeño.
+     * @param int $id ID
+     * @return string
+     * @throws NotFoundHttpException si el modelo no existe
      */
     public function actionView($id)
     {
@@ -57,7 +61,9 @@ class EvaluacionProveedorController extends Controller
     }
 
     /**
-     * Crea una nueva evaluación de desempeño (FO-02).
+     * Crea un nuevo registro del Formato de Evaluación de Desempeño (FO-02).
+     * Enlaza automáticamente al proveedor y redirige secuencialmente al flujo institucional.
+     * @return string|\yii\web\Response
      */
     public function actionCreate($proveedor_id = null)
     {
@@ -72,22 +78,23 @@ class EvaluacionProveedorController extends Controller
         if ($this->request->isPost) {
             if ($model->load($this->request->post())) {
                 
-                // Cálculo estricto usando criterio_1 al criterio_4
-                $model->total_puntos = (int)$model->criterio_1 + (int)$model->criterio_2 + (int)$model->criterio_3 + (int)$model->criterio_4;
+                // Cálculo estricto en el servidor usando únicamente las dos columnas reales detectadas en tu base de datos
+                $model->total_puntos = (int)$model->criterio_1 + (int)$model->criterio_2;
                 $model->dictamen = ($model->total_puntos >= 70) ? 'Aprobado' : 'Rechazado';
                 
-                // Guardado directo forzado sin trabas invisibles
+                // Guardado directo forzado para evitar validaciones silenciosas de campos que no están en la vista
                 if ($model->save(false)) {
                     
-                    // Sincronizar estatus en la tabla maestra
+                    // Actualizar el estatus general en la tabla maestra de proveedores para desbloquear la fase posterior
                     $proveedor = \app\models\Proveedor::findOne($model->proveedor_id);
                     if ($proveedor) {
                         $proveedor->estatus = 'Evaluado FO-02';
                         $proveedor->save(false);
                     }
                     
-                    Yii::$app->session->setFlash('success', '✔️ Paso 2 Registrado con éxito. Procede con la Requisición de Bienes.');
+                    Yii::$app->session->setFlash('success', '✔️ Paso 2: Evaluación de Desempeño registrada correctamente en el sistema.');
                     
+                    // Redireccionar automáticamente de vuelta al perfil del proveedor para liberar el botón del Paso 3
                     return $this->redirect(['proveedor/view', 'id' => $model->proveedor_id]);
                 }
             }
@@ -101,7 +108,7 @@ class EvaluacionProveedorController extends Controller
     }
 
     /**
-     * Modifica una evaluación existente.
+     * Modifica una evaluación de desempeño existente.
      */
     public function actionUpdate($id)
     {
@@ -117,7 +124,7 @@ class EvaluacionProveedorController extends Controller
     }
 
     /**
-     * Elimina una evaluación.
+     * Elimina un registro de evaluación de desempeño.
      */
     public function actionDelete($id)
     {
@@ -127,7 +134,8 @@ class EvaluacionProveedorController extends Controller
     }
 
     /**
-     * Busca el modelo basado en su llave primaria.
+     * Busca el modelo EvaluacionProveedor basado en su llave primaria.
+     * Si no se encuentra el registro, arroja una excepción HTTP 404.
      */
     protected function findModel($id)
     {
@@ -135,6 +143,6 @@ class EvaluacionProveedorController extends Controller
             return $model;
         }
 
-        throw new NotFoundHttpException('La página solicitada no existe.');
+        throw new NotFoundHttpException('La página de evaluación solicitada no existe.');
     }
 }

@@ -29,37 +29,25 @@ if (isset($_GET['proveedor_id'])) {
     
     <div class="row">
         <div class="col-md-6 mb-3">
-            <?= $form->field($model, 'calidad_producto')->dropDownList([
-                25 => 'Excelente calidad / El producto o servicio cumple al 100% (25 pts)',
-                15 => 'Calidad regular / Presentó detalles menores solucionables (15 pts)',
+            <?= $form->field($model, 'criterio_1')->dropDownList([
+                50 => 'Excelente calidad y Surtido completo al 100% (50 pts)',
+                30 => 'Calidad regular / Presentó detalles menores solucionables (30 pts)',
                 0 => 'Mala calidad / Material defectuoso o servicio deficiente (0 pts)'
-            ], ['class' => 'form-select sum-evaluacion', 'prompt' => '-- Selecciona una opción --'])->label('1. Calidad de los Bienes o Servicios') ?>
+            ], ['class' => 'form-select sum-evaluacion', 'prompt' => '-- Selecciona una opción --'])->label('1. Calidad de los Bienes o Servicios y Cantidades') ?>
         </div>
 
         <div class="col-md-6 mb-3">
-            <?= $form->field($model, 'tiempo_entrega')->dropDownList([
-                25 => 'Siempre a tiempo / Entregas puntuales en la fecha pactada (25 pts)',
-                15 => 'Retrasos ocasionales / Justifica demoras de forma tolerable (15 pts)',
+            <?= $form->field($model, 'criterio_2')->dropDownList([
+                50 => 'Siempre a tiempo / Entregas puntuales en la fecha pactada (50 pts)',
+                30 => 'Retrasos ocasionales / Justifica demoras de forma tolerable (30 pts)',
                 0 => 'Frecuentes entregas tardías / Incumplimiento crítico de fechas (0 pts)'
-            ], ['class' => 'form-select sum-evaluacion', 'prompt' => '-- Selecciona una opción --'])->label('2. Cumplimiento en Tiempos de Entrega') ?>
+            ], ['class' => 'form-select sum-evaluacion', 'prompt' => '-- Selecciona una opción --'])->label('2. Cumplimiento en Tiempos de Entrega y Postventa') ?>
         </div>
     </div>
 
     <div class="row">
-        <div class="col-md-6 mb-3">
-            <?= $form->field($model, 'cumplimiento_cantidades')->dropDownList([
-                25 => 'Surtido completo y exacto de acuerdo a lo solicitado (25 pts)',
-                15 => 'Faltantes menores pero avisa con anticipación al Tec (15 pts)',
-                0 => 'Surtido incompleto constantemente / Faltan insumos básicos (0 pts)'
-            ], ['class' => 'form-select sum-evaluacion', 'prompt' => '-- Selecciona una opción --'])->label('3. Cumplimiento de Cantidades Solicitadas') ?>
-        </div>
-
-        <div class="col-md-6 mb-3">
-            <?= $form->field($model, 'servicio_postventa')->dropDownList([
-                25 => 'Excelente atención, validación de garantías y soporte inmediato (25 pts)',
-                15 => 'Atención regular o lenta a reclamos e incidencias menores (15 pts)',
-                0 => 'No ofrece ningún tipo de soporte, atención ni garantías (0 pts)'
-            ], ['class' => 'form-select sum-evaluacion', 'prompt' => '-- Selecciona una opción --'])->label('4. Servicio Postventa y Soporte Técnico') ?>
+        <div class="col-md-12 mb-3">
+            <?= $form->field($model, 'comentarios')->textarea(['rows' => 3])->label('Comentarios u Observaciones Adicionales') ?>
         </div>
     </div>
 

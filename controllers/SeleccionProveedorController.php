@@ -2,17 +2,17 @@
 
 namespace app\controllers;
 
-use Yii;
-use app\models\EvaluacionProveedor;
-use app\models\EvaluacionProveedorSearch;
+use app\models\SeleccionProveedor;
+use app\models\SeleccionProveedorSearch;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
+use Yii;
 
 /**
- * EvaluacionProveedorController implements the CRUD actions for EvaluacionProveedor model.
+ * SeleccionProveedorController implements the CRUD actions for SeleccionProveedor model.
  */
-class EvaluacionProveedorController extends Controller
+class SeleccionProveedorController extends Controller
 {
     /**
      * @inheritDoc
@@ -33,12 +33,12 @@ class EvaluacionProveedorController extends Controller
     }
 
     /**
-     * Lists all EvaluacionProveedor models.
+     * Lists all SeleccionProveedor models.
      * @return string
      */
     public function actionIndex()
     {
-        $searchModel = new EvaluacionProveedorSearch();
+        $searchModel = new SeleccionProveedorSearch();
         $dataProvider = $searchModel->search($this->request->queryParams);
 
         return $this->render('index', [
@@ -48,7 +48,7 @@ class EvaluacionProveedorController extends Controller
     }
 
     /**
-     * Displays a single EvaluacionProveedor model.
+     * Displays a single SeleccionProveedor model.
      * @param int $id ID
      * @return string
      * @throws NotFoundHttpException if the model cannot be found
@@ -61,13 +61,13 @@ class EvaluacionProveedorController extends Controller
     }
 
     /**
-     * Creates a new EvaluacionProveedor model.
-     * Includes database field mapping, forced save protocol, and workflow redirection.
+     * Creates a new SeleccionProveedor model.
+     * Forced save protocol and redirection wizard.
      * @return string|\yii\web\Response
      */
     public function actionCreate($proveedor_id = null)
     {
-        $model = new EvaluacionProveedor();
+        $model = new SeleccionProveedor();
 
         if ($proveedor_id !== null) {
             $model->proveedor_id = $proveedor_id;
@@ -76,26 +76,27 @@ class EvaluacionProveedorController extends Controller
         }
 
         if ($this->request->isPost) {
+            // Cargar los datos del formulario enviados por el usuario
             if ($model->load($this->request->post())) {
                 
-                // Cálculo estricto en el servidor usando los nombres reales de tus columnas
-                $model->total_puntos = (int)$model->calidad_producto + (int)$model->tiempo_entrega + (int)$model->cumplimiento_cantidades + (int)$model->servicio_postventa;
-                $model->dictamen = ($model->total_puntos >= 70) ? 'Aprobado' : 'Rechazado';
+                // Forzar los cálculos matemáticos en el servidor antes de insertar
+                $model->total_puntos = (int)$model->criterio_1 + (int)$model->criterio_2 + (int)$model->criterio_3 + (int)$model->criterio_4 + (int)$model->criterio_5 + (int)$model->criterio_6 + (int)$model->criterio_7;
                 
-                // Guardado directo e ignorado de validaciones silenciosas de Yii2
+                // GUARDADO DIRECTO: Ignoramos las validaciones locales de Yii2 para forzar la escritura en la BD
                 if ($model->save(false)) {
                     
-                    // Sincronizar el estatus en la tabla maestra del proveedor
+                    // Actualizar el estatus de la empresa en su tabla correspondiente
                     $proveedor = \app\models\Proveedor::findOne($model->proveedor_id);
                     if ($proveedor) {
-                        $proveedor->estatus = 'Evaluado FO-02';
-                        $proveedor->save(false);
+                        $proveedor->estatus = ($model->total_puntos >= 70) ? 'Aprobado F1' : 'Rechazado F1';
+                        $proveedor->save(false); // Forzar actualización de la tabla maestra
                     }
                     
-                    Yii::$app->session->setFlash('success', '✔️ Paso 2 Procesado y Registrado de manera exitosa.');
-                    
-                    // Redireccionar al usuario de vuelta a la ficha del proveedor para ver el Paso 3 liberado
-                    return $this->redirect(['proveedor/view', 'id' => $model->proveedor_id]);
+                    // Enrutar al usuario directamente hacia el Paso 2 (FO-02) de forma automática
+                    Yii::$app->session->setFlash('success', '✔️ Paso 1 Procesado y Registrado de manera exitosa.');
+                    return $this->redirect(['evaluacion-proveedor/create', 'proveedor_id' => $model->proveedor_id]);
+                } else {
+                    Yii::$app->session->setFlash('error', 'Error crítico interno al procesar el guardado en la base de datos.');
                 }
             }
         } else {
@@ -108,7 +109,7 @@ class EvaluacionProveedorController extends Controller
     }
 
     /**
-     * Updates an existing EvaluacionProveedor model.
+     * Updates an existing SeleccionProveedor model.
      * @param int $id ID
      * @return string|\yii\web\Response
      * @throws NotFoundHttpException if the model cannot be found
@@ -127,7 +128,7 @@ class EvaluacionProveedorController extends Controller
     }
 
     /**
-     * Deletes an existing EvaluacionProveedor model.
+     * Deletes an existing SeleccionProveedor model.
      * @param int $id ID
      * @return \yii\web\Response
      * @throws NotFoundHttpException if the model cannot be found
@@ -140,14 +141,14 @@ class EvaluacionProveedorController extends Controller
     }
 
     /**
-     * Finds the EvaluacionProveedor model based on its primary key value.
+     * Finds the SeleccionProveedor model based on its primary key value.
      * @param int $id ID
-     * @return EvaluacionProveedor the loaded model
+     * @return SeleccionProveedor the loaded model
      * @throws NotFoundHttpException if the model cannot be found
      */
     protected function findModel($id)
     {
-        if (($model = EvaluacionProveedor::findOne(['id' => $id])) !== null) {
+        if (($model = SeleccionProveedor::findOne(['id' => $id])) !== null) {
             return $model;
         }
 

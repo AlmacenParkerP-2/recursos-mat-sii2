@@ -12,10 +12,9 @@ use Yii;
  * @property string $fecha
  * @property int $criterio_1
  * @property int $criterio_2
- * @property int $criterio_3
- * @property int $criterio_4
  * @property int $total_puntos
- * @property string $dictamen
+ * @property string|null $comentarios
+ * @property string|null $firma_jefe
  *
  * @property Proveedor $proveedor
  */
@@ -35,10 +34,11 @@ class EvaluacionProveedor extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
-            [['proveedor_id', 'fecha', 'criterio_1', 'criterio_2', 'criterio_3', 'criterio_4'], 'required', 'message' => 'Este campo es obligatorio.'],
-            [['proveedor_id', 'criterio_1', 'criterio_2', 'criterio_3', 'criterio_4', 'total_puntos'], 'integer'],
+            [['proveedor_id', 'fecha', 'criterio_1', 'criterio_2'], 'required', 'message' => 'Este campo es obligatorio.'],
+            [['proveedor_id', 'criterio_1', 'criterio_2', 'total_puntos'], 'integer'],
             [['fecha'], 'safe'],
-            [['dictamen'], 'string', 'max' => 50],
+            [['comentarios'], 'string'],
+            [['firma_jefe'], 'string', 'max' => 255],
             [['proveedor_id'], 'exist', 'skipOnError' => true, 'targetClass' => Proveedor::class, 'targetAttribute' => ['proveedor_id' => 'id']],
         ];
     }
@@ -54,10 +54,9 @@ class EvaluacionProveedor extends \yii\db\ActiveRecord
             'fecha' => 'Fecha',
             'criterio_1' => 'Criterio 1',
             'criterio_2' => 'Criterio 2',
-            'criterio_3' => 'Criterio 3',
-            'criterio_4' => 'Criterio 4',
             'total_puntos' => 'Total Puntos',
-            'dictamen' => 'Dictamen',
+            'comentarios' => 'Comentarios',
+            'firma_jefe' => 'Firma Jefe',
         ];
     }
 
