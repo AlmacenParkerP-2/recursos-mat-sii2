@@ -34,7 +34,6 @@ class EvaluacionProveedorController extends Controller
 
     /**
      * Muestra la lista de todas las evaluaciones de desempeño.
-     * @return string
      */
     public function actionIndex()
     {
@@ -49,9 +48,6 @@ class EvaluacionProveedorController extends Controller
 
     /**
      * Muestra el detalle de una sola evaluación de desempeño.
-     * @param int $id ID
-     * @return string
-     * @throws NotFoundHttpException si el modelo no existe
      */
     public function actionView($id)
     {
@@ -62,8 +58,6 @@ class EvaluacionProveedorController extends Controller
 
     /**
      * Crea un nuevo registro del Formato de Evaluación de Desempeño (FO-02).
-     * Enlaza automáticamente al proveedor y redirige secuencialmente al flujo institucional.
-     * @return string|\yii\web\Response
      */
     public function actionCreate($proveedor_id = null)
     {
@@ -78,23 +72,22 @@ class EvaluacionProveedorController extends Controller
         if ($this->request->isPost) {
             if ($model->load($this->request->post())) {
                 
-                // Cálculo estricto en el servidor usando únicamente las dos columnas reales detectadas en tu base de datos
+                // Cálculo estricto usando las columnas reales detectadas en tu base de datos
                 $model->total_puntos = (int)$model->criterio_1 + (int)$model->criterio_2;
-                $model->dictamen = ($model->total_puntos >= 70) ? 'Aprobado' : 'Rechazado';
                 
-                // Guardado directo forzado para evitar validaciones silenciosas de campos que no están en la vista
+                // Guardado directo forzado en MySQL sin la propiedad ficticia dictamen
                 if ($model->save(false)) {
                     
-                    // Actualizar el estatus general en la tabla maestra de proveedores para desbloquear la fase posterior
+                    // Actualizar el estatus general en la tabla maestra de proveedores
                     $proveedor = \app\models\Proveedor::findOne($model->proveedor_id);
                     if ($proveedor) {
                         $proveedor->estatus = 'Evaluado FO-02';
                         $proveedor->save(false);
                     }
                     
-                    Yii::$app->session->setFlash('success', '✔️ Paso 2: Evaluación de Desempeño registrada correctamente en el sistema.');
+                    Yii::$app->session->setFlash('success', '✔️ Paso 2: Evaluación de Desempeño registrada correctamente.');
                     
-                    // Redireccionar automáticamente de vuelta al perfil del proveedor para liberar el botón del Paso 3
+                    // Redireccionar de vuelta al perfil del proveedor para liberar el Paso 3
                     return $this->redirect(['proveedor/view', 'id' => $model->proveedor_id]);
                 }
             }
@@ -135,7 +128,6 @@ class EvaluacionProveedorController extends Controller
 
     /**
      * Busca el modelo EvaluacionProveedor basado en su llave primaria.
-     * Si no se encuentra el registro, arroja una excepción HTTP 404.
      */
     protected function findModel($id)
     {
