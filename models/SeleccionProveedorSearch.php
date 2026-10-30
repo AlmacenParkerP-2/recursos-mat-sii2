@@ -2,80 +2,83 @@
 
 namespace app\models;
 
-use yii\base\Model;
-use yii\data\ActiveDataProvider;
-use app\models\SeleccionProveedor;
+use Yii;
 
 /**
- * SeleccionProveedorSearch represents the model behind the search form of `app\models\SeleccionProveedor`.
+ * Este es el modelo para la tabla "seleccion_proveedor".
+ *
+ * @property int $id
+ * @property int $proveedor_id
+ * @property string $fecha
+ * @property int $criterio_1
+ * @property int $criterio_2
+ * @property int $criterio_3
+ * @property int $criterio_4
+ * @property int $criterio_5
+ * @property int $criterio_6
+ * @property int $criterio_7
+ * @property int $total_puntos
+ *
+ * @property Proveedor $proveedor
  */
-class SeleccionProveedorSearch extends SeleccionProveedor
+class SeleccionProveedor extends \yii\db\ActiveRecord
 {
+    /**
+     * {@inheritdoc}
+     */
+    public static function tableName()
+    {
+        return 'seleccion_proveedor';
+    }
+
     /**
      * {@inheritdoc}
      */
     public function rules()
     {
         return [
-            [['id', 'proveedor_id', 'criterio_1', 'criterio_2', 'criterio_3', 'criterio_4', 'criterio_5', 'criterio_6', 'criterio_7', 'criterio_8', 'total_puntos'], 'integer'],
-            [['fecha', 'comentarios', 'firma_jefe'], 'safe'],
+            // Criterios obligatorios que el usuario selecciona en pantalla
+            [['proveedor_id', 'fecha', 'criterio_1', 'criterio_2', 'criterio_3', 'criterio_4', 'criterio_5', 'criterio_6', 'criterio_7'], 'required', 'message' => 'Este campo es obligatorio.'],
+            
+            // Tipos de datos permitidos
+            [['proveedor_id', 'criterio_1', 'criterio_2', 'criterio_3', 'criterio_4', 'criterio_5', 'criterio_6', 'criterio_7', 'total_puntos'], 'integer'],
+            [['fecha'], 'safe'],
+            
+            // Permitir que total_puntos pase limpio ya que lo calculamos por código
+            [['total_puntos'], 'safe'],
+            
+            // Relación con la tabla de Proveedores
+            [['proveedor_id'], 'exist', 'skipOnError' => true, 'targetClass' => Proveedor::class, 'targetAttribute' => ['proveedor_id' => 'id']],
         ];
     }
 
     /**
      * {@inheritdoc}
      */
-    public function scenarios()
+    public function attributeLabels()
     {
-        // bypass scenarios() implementation in the parent class
-        return Model::scenarios();
+        return [
+            'id' => 'ID',
+            'proveedor_id' => 'Proveedor',
+            'fecha' => 'Fecha',
+            'criterio_1' => 'Criterio 1',
+            'criterio_2' => 'Criterio 2',
+            'criterio_3' => 'Criterio 3',
+            'criterio_4' => 'Criterio 4',
+            'criterio_5' => 'Criterio 5',
+            'criterio_6' => 'Criterio 6',
+            'criterio_7' => 'Criterio 7',
+            'total_puntos' => 'Total Puntos',
+        ];
     }
 
     /**
-     * Creates data provider instance with search query applied
+     * Obtiene la relación con el Proveedor.
      *
-     * @param array $params
-     * @param string|null $formName Form name to be used into `->load()` method.
-     *
-     * @return ActiveDataProvider
+     * @return \yii\db\ActiveQuery
      */
-    public function search($params, $formName = null)
+    public function getProveedor()
     {
-        $query = SeleccionProveedor::find();
-
-        // add conditions that should always apply here
-
-        $dataProvider = new ActiveDataProvider([
-            'query' => $query,
-        ]);
-
-        $this->load($params, $formName);
-
-        if (!$this->validate()) {
-            // uncomment the following line if you do not want to return any records when validation fails
-            // $query->where('0=1');
-            return $dataProvider;
-        }
-
-        // grid filtering conditions
-        $query->andFilterWhere([
-            'id' => $this->id,
-            'proveedor_id' => $this->proveedor_id,
-            'fecha' => $this->fecha,
-            'criterio_1' => $this->criterio_1,
-            'criterio_2' => $this->criterio_2,
-            'criterio_3' => $this->criterio_3,
-            'criterio_4' => $this->criterio_4,
-            'criterio_5' => $this->criterio_5,
-            'criterio_6' => $this->criterio_6,
-            'criterio_7' => $this->criterio_7,
-            'criterio_8' => $this->criterio_8,
-            'total_puntos' => $this->total_puntos,
-        ]);
-
-        $query->andFilterWhere(['like', 'comentarios', $this->comentarios])
-            ->andFilterWhere(['like', 'firma_jefe', $this->firma_jefe]);
-
-        return $dataProvider;
+        return $this->hasOne(Proveedor::class, ['id' => 'proveedor_id']);
     }
 }
