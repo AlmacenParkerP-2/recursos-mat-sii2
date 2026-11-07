@@ -1,6 +1,8 @@
 <?php
 
 use app\models\Proveedor;
+use app\models\SeleccionProveedor;
+use app\models\EvaluacionProveedor;
 use yii\helpers\Html;
 use yii\helpers\Url;
 use yii\grid\ActionColumn;
@@ -51,29 +53,40 @@ $this->params['breadcrumbs'][] = $this->title;
                     ],
                     [
                         'attribute' => 'estatus',
-                        'label' => 'Estatus Actual',
+                        'label' => 'Estatus y Calificación',
                         'format' => 'raw',
-                        'headerOptions' => ['style' => 'width: 150px;', 'class' => 'text-center'],
+                        'headerOptions' => ['style' => 'width: 230px;', 'class' => 'text-center'],
                         'contentOptions' => ['class' => 'text-center'],
                         'value' => function ($model) {
-                            $claseBadge = 'bg-secondary';
-                            $estatus = !empty($model->estatus) ? $model->estatus : 'Pendiente';
-
-                            if (strpos($estatus, 'Aprobado') !== false) {
-                                $claseBadge = 'bg-success';
-                            } elseif (strpos($estatus, 'Rechazado') !== false) {
-                                $claseBadge = 'bg-danger';
-                            } elseif ($estatus === 'Pendiente') {
-                                $claseBadge = 'bg-info text-dark';
+                            $estatusRaw = !empty($model->estatus) ? $model->estatus : 'Pendiente';
+                            
+                            // Buscar las calificaciones guardadas en las tablas de formatos
+                            $f1 = SeleccionProveedor::findOne(['proveedor_id' => $model->id]);
+                            $f2 = EvaluacionProveedor::findOne(['proveedor_id' => $model->id]);
+                            
+                            // Dar prioridad a la última calificación obtenida (FO-02 o FO-01)
+                            $puntos = '';
+                            if ($f2) {
+                                $puntos = ' | Calif: ' . $f2->total_puntos . ' pts';
+                            } elseif ($f1) {
+                                $puntos = ' | Calif: ' . $f1->total_puntos . ' pts';
                             }
 
-                            return '<span class="badge ' . $claseBadge . ' fs-6 px-3 py-2 shadow-sm">' . Html::encode($estatus) . '</span>';
+                            // Transformar estatus avanzados en "Aprobado"
+                            if (strpos($estatusRaw, 'Aprobado') !== false || strpos($estatusRaw, 'Evaluado') !== false || strpos($estatusRaw, 'Requisitado') !== false) {
+                                return '<span class="badge bg-success fs-6 px-3 py-2 shadow-sm">Aprobado' . $puntos . '</span>';
+                            } elseif (strpos($estatusRaw, 'Rechazado') !== false) {
+                                return '<span class="badge bg-danger fs-6 px-3 py-2 shadow-sm">Rechazado' . $puntos . '</span>';
+                            } else {
+                                return '<span class="badge bg-info text-dark fs-6 px-3 py-2 shadow-sm">' . Html::encode($estatusRaw) . '</span>';
+                            }
                         },
                     ],
                     [
                         'class' => ActionColumn::className(),
                         'header' => 'Acciones',
-                        'headerOptions' => ['style' => 'width: 100px;', 'class' => 'text-center'],
+                        'template' => '{view}', // Mostrar ÚNICAMENTE el botón de Ver
+                        'headerOptions' => ['style' => 'width: 90px;', 'class' => 'text-center'],
                         'contentOptions' => ['class' => 'text-center'],
                         'urlCreator' => function ($action, Proveedor $model, $key, $index, $column) {
                             return Url::toRoute([$action, 'id' => $model->id]);
