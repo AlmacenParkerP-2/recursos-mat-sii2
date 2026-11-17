@@ -10,7 +10,7 @@ use yii\helpers\Html;
     <title>Catálogo de Proveedores Aprobados - SGI-ITM-AD-FO-04</title>
     <style>
         @page {
-            size: letter landscape; /* Hoja horizontal como el formato oficial */
+            size: letter landscape;
             margin: 1cm;
         }
         body {
@@ -20,7 +20,6 @@ use yii\helpers\Html;
             margin: 0;
             padding: 15px;
         }
-        /* Tabla Encabezado Normativo */
         .header-table {
             width: 100%;
             border-collapse: collapse;
@@ -60,8 +59,6 @@ use yii\helpers\Html;
         .code-table tr:last-child td {
             border-bottom: none;
         }
-
-        /* Títulos Centrales */
         .instituto-title {
             text-align: center;
             font-weight: bold;
@@ -75,8 +72,6 @@ use yii\helpers\Html;
             margin-bottom: 8px;
             font-size: 11px;
         }
-
-        /* Tabla Principal de Proveedores */
         .data-table {
             width: 100%;
             border-collapse: collapse;
@@ -95,8 +90,6 @@ use yii\helpers\Html;
             font-weight: bold;
         }
         .text-center { text-align: center !important; }
-
-        /* Sección de Firmas en Blanco */
         .signatures-table {
             width: 85%;
             margin: 30px auto 15px auto;
@@ -115,8 +108,6 @@ use yii\helpers\Html;
             font-weight: bold;
             font-size: 10px;
         }
-
-        /* Pie de página del formato */
         .footer-format {
             width: 100%;
             display: flex;
@@ -125,8 +116,6 @@ use yii\helpers\Html;
             font-size: 10px;
             margin-top: 15px;
         }
-
-        /* Botón flotante para imprimir/descargar que se oculta en el PDF */
         @media print {
             .no-print { display: none !important; }
         }
@@ -153,13 +142,11 @@ use yii\helpers\Html;
 </head>
 <body onload="window.print()">
 
-    <!-- Barra de ayuda visual en pantalla (no sale en el PDF) -->
     <div class="print-bar no-print">
         <span><strong>Vista Previa Oficial (FO-04):</strong> Selecciona <em>"Guardar como PDF"</em> en el destino de impresión.</span>
         <button class="btn-print" onclick="window.print()">🖨️ Descargar / Imprimir PDF</button>
     </div>
 
-    <!-- ENCABEZADO OFICIAL -->
     <table class="header-table">
         <tr>
             <td class="logo-box">
@@ -192,7 +179,6 @@ use yii\helpers\Html;
         FECHA: <u>&nbsp;&nbsp;<?= date('d / m / Y') ?>&nbsp;&nbsp;</u>
     </div>
 
-    <!-- TABLA DE PROVEEDORES APROBADOS (19 filas estándar como el formato) -->
     <table class="data-table">
         <thead>
             <tr>
@@ -207,7 +193,7 @@ use yii\helpers\Html;
         </thead>
         <tbody>
             <?php 
-            $totalFilas = max(19, count($proveedores)); // Mantiene al menos las 19 filas del formato físico
+            $totalFilas = max(19, count($proveedores));
             for ($i = 0; $i < $totalFilas; $i++): 
                 $prov = isset($proveedores[$i]) ? $proveedores[$i] : null;
             ?>
@@ -224,7 +210,6 @@ use yii\helpers\Html;
         </tbody>
     </table>
 
-    <!-- FIRMAS EN BLANCO PARA LLENADO ESCRITO -->
     <table class="signatures-table">
         <tr>
             <td>
