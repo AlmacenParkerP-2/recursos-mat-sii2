@@ -2,20 +2,15 @@
 
 namespace app\controllers;
 
+use Yii;
 use app\models\Proveedor;
 use app\models\ProveedorSearch;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
 
-/**
- * ProveedorController implements the CRUD actions for Proveedor model.
- */
 class ProveedorController extends Controller
 {
-    /**
-     * @inheritDoc
-     */
     public function behaviors()
     {
         return array_merge(
@@ -31,11 +26,6 @@ class ProveedorController extends Controller
         );
     }
 
-    /**
-     * Lists all Proveedor models.
-     *
-     * @return string
-     */
     public function actionIndex()
     {
         $searchModel = new ProveedorSearch();
@@ -47,12 +37,6 @@ class ProveedorController extends Controller
         ]);
     }
 
-    /**
-     * Displays a single Proveedor model.
-     * @param int $id ID
-     * @return string
-     * @throws NotFoundHttpException if the model cannot be found
-     */
     public function actionView($id)
     {
         return $this->render('view', [
@@ -60,18 +44,30 @@ class ProveedorController extends Controller
         ]);
     }
 
-    /**
-     * Creates a new Proveedor model.
-     * If creation is successful, the browser will be redirected to the 'view' page.
-     * @return string|\yii\web\Response
-     */
     public function actionCreate()
     {
         $model = new Proveedor();
 
         if ($this->request->isPost) {
-            if ($model->load($this->request->post()) && $model->save()) {
-                return $this->redirect(['view', 'id' => $model->id]);
+            if ($model->load($this->request->post())) {
+                
+                // Estatus automático por defecto al dar de alta
+                $model->estatus = 'Pendiente';
+
+                if ($model->hasAttribute('ciudad') && empty($model->ciudad)) {
+                    $model->ciudad = 'Matamoros';
+                }
+                if ($model->hasAttribute('propietario_legal') && empty($model->propietario_legal)) {
+                    $model->propietario_legal = 'Representante Legal';
+                }
+                if ($model->hasAttribute('contacto_comercial') && empty($model->contacto_comercial)) {
+                    $model->contacto_comercial = 'Contacto Directo';
+                }
+
+                if ($model->save(false)) {
+                    Yii::$app->session->setFlash('success', '✔️ Proveedor registrado exitosamente con estatus Pendiente.');
+                    return $this->redirect(['view', 'id' => $model->id]);
+                }
             }
         } else {
             $model->loadDefaultValues();
@@ -82,19 +78,15 @@ class ProveedorController extends Controller
         ]);
     }
 
-    /**
-     * Updates an existing Proveedor model.
-     * If update is successful, the browser will be redirected to the 'view' page.
-     * @param int $id ID
-     * @return string|\yii\web\Response
-     * @throws NotFoundHttpException if the model cannot be found
-     */
     public function actionUpdate($id)
     {
         $model = $this->findModel($id);
 
-        if ($this->request->isPost && $model->load($this->request->post()) && $model->save()) {
-            return $this->redirect(['view', 'id' => $model->id]);
+        if ($this->request->isPost && $model->load($this->request->post())) {
+            if ($model->save(false)) {
+                Yii::$app->session->setFlash('success', '✔️ Datos actualizados correctamente.');
+                return $this->redirect(['view', 'id' => $model->id]);
+            }
         }
 
         return $this->render('update', [
@@ -102,33 +94,36 @@ class ProveedorController extends Controller
         ]);
     }
 
-    /**
-     * Deletes an existing Proveedor model.
-     * If deletion is successful, the browser will be redirected to the 'index' page.
-     * @param int $id ID
-     * @return \yii\web\Response
-     * @throws NotFoundHttpException if the model cannot be found
-     */
     public function actionDelete($id)
     {
         $this->findModel($id)->delete();
-
         return $this->redirect(['index']);
     }
 
     /**
-     * Finds the Proveedor model based on its primary key value.
-     * If the model is not found, a 404 HTTP exception will be thrown.
-     * @param int $id ID
-     * @return Proveedor the loaded model
-     * @throws NotFoundHttpException if the model cannot be found
+     * Genera el Formato Oficial SGI-ITM-AD-FO-04 con los proveedores aprobados
      */
+    public function actionCatalogoPdf()
+    {
+        // Obtener únicamente los proveedores que aprobaron el proceso
+        $proveedores = Proveedor::find()
+            ->where(['like', 'estatus', 'Aprobado'])
+            ->orWhere(['like', 'estatus', 'Evaluado'])
+            ->orWhere(['like', 'estatus', 'Requisitado'])
+            ->all();
+
+        // Renderizar sin el menú superior ni pie de página web para que salga limpio en PDF
+        return $this->renderPartial('catalogo-pdf', [
+            'proveedores' => $proveedores,
+        ]);
+    }
+
     protected function findModel($id)
     {
         if (($model = Proveedor::findOne(['id' => $id])) !== null) {
             return $model;
         }
 
-        throw new NotFoundHttpException('La página solicitada no existe.');
+        throw new NotFoundHttpException('El proveedor solicitado no existe.');
     }
 }
