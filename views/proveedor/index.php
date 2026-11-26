@@ -3,6 +3,7 @@
 use app\models\Proveedor;
 use app\models\SeleccionProveedor;
 use app\models\EvaluacionProveedor;
+use app\models\InduccionTecnm;
 use yii\helpers\Html;
 use yii\helpers\Url;
 use yii\grid\ActionColumn;
@@ -20,11 +21,10 @@ $this->params['breadcrumbs'][] = $this->title;
     <div class="d-flex justify-content-between align-items-center my-4">
         <h2 class="text-dark fw-bold m-0"><?= Html::encode($this->title) ?></h2>
         
-        <!-- BOTONES APILADOS VERTICALMENTE (Descargar arriba, Registrar abajo) -->
         <div class="d-flex flex-column gap-2">
             <?= Html::a('📄 Descargar Catálogo (FO-04 PDF)', ['catalogo-pdf'], [
                 'class' => 'btn btn-dark shadow-sm fw-bold',
-                'target' => '_blank', // Abre en pestaña nueva lista para guardar como PDF
+                'target' => '_blank',
             ]) ?>
             <?= Html::a('➕ Registrar Nuevo Proveedor', ['create'], [
                 'class' => 'btn btn-success bg-tecnm border-0 shadow-sm fw-bold'
@@ -65,13 +65,15 @@ $this->params['breadcrumbs'][] = $this->title;
                         'attribute' => 'estatus',
                         'label' => 'Estatus y Calificación',
                         'format' => 'raw',
-                        'headerOptions' => ['style' => 'width: 220px;', 'class' => 'text-center'],
+                        'headerOptions' => ['style' => 'width: 240px;', 'class' => 'text-center'],
                         'contentOptions' => ['class' => 'text-center'],
                         'value' => function ($model) {
                             $estatusRaw = !empty($model->estatus) ? $model->estatus : 'Pendiente';
                             
+                            // Consultar el avance en las 3 etapas
                             $f1 = SeleccionProveedor::findOne(['proveedor_id' => $model->id]);
                             $f2 = EvaluacionProveedor::findOne(['proveedor_id' => $model->id]);
+                            $induccion = InduccionTecnm::findOne(['proveedor_id' => $model->id]);
                             
                             $puntos = '';
                             if ($f2) {
@@ -80,13 +82,23 @@ $this->params['breadcrumbs'][] = $this->title;
                                 $puntos = ' | Calif: ' . $f1->total_puntos . ' pts';
                             }
 
-                            if (strpos($estatusRaw, 'Aprobado') !== false || strpos($estatusRaw, 'Evaluado') !== false || strpos($estatusRaw, 'Requisitado') !== false) {
-                                return '<span class="badge bg-success fs-6 px-3 py-2 shadow-sm">Aprobado' . $puntos . '</span>';
-                            } elseif (strpos($estatusRaw, 'Rechazado') !== false) {
+                            // 1. Si fue rechazado en alguna evaluación
+                            if (strpos($estatusRaw, 'Rechazado') !== false) {
                                 return '<span class="badge bg-danger fs-6 px-3 py-2 shadow-sm">Rechazado' . $puntos . '</span>';
-                            } else {
-                                return '<span class="badge bg-info text-dark fs-6 px-3 py-2 shadow-sm">' . Html::encode($estatusRaw) . '</span>';
                             }
+
+                            // 2. Si ya terminó las 3 etapas (incluyendo el video de inducción)
+                            if ($induccion || $estatusRaw === 'Aprobado en Catálogo') {
+                                return '<span class="badge bg-success fs-6 px-3 py-2 shadow-sm">Aprobado' . $puntos . '</span>';
+                            }
+
+                            // 3. Si ya tiene las evaluaciones FO-01/FO-02 pero aún NO sube la evidencia del video
+                            if ($f2 || $f1 || strpos($estatusRaw, 'Evaluado') !== false || strpos($estatusRaw, 'Aprobado F1') !== false) {
+                                return '<span class="badge bg-warning text-dark fs-6 px-3 py-2 shadow-sm">🎥 Pendiente Video' . $puntos . '</span>';
+                            }
+
+                            // 4. Si es recién registrado y no ha iniciado ningún paso
+                            return '<span class="badge bg-info text-dark fs-6 px-3 py-2 shadow-sm">Pendiente</span>';
                         },
                     ],
                     [

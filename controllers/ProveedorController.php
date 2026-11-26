@@ -99,13 +99,13 @@ class ProveedorController extends Controller
         return $this->redirect(['index']);
     }
 
-    public function actionCatalogoPdf()
+        public function actionCatalogoPdf()
     {
+        // Obtener únicamente los proveedores que ya completaron los 3 pasos (incluyendo el video)
         $proveedores = Proveedor::find()
-            ->where(['like', 'estatus', 'Aprobado'])
-            ->orWhere(['like', 'estatus', 'Evaluado'])
-            ->orWhere(['like', 'estatus', 'Requisitado'])
+            ->where(['estatus' => 'Aprobado en Catálogo'])
             ->all();
+
 
         $fecha = date('d / m / Y');
         $filasHtml = '';
