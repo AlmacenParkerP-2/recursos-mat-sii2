@@ -1,5 +1,6 @@
 <?php
 use yii\helpers\Html;
+use yii\helpers\Url;
 use yii\widgets\ActiveForm;
 
 /** @var yii\web\View $this */
@@ -15,23 +16,12 @@ $this->params['breadcrumbs'][] = $this->title;
         <h3 class="text-dark border-bottom pb-2 mb-3 fw-bold">🎥 PASO 3 (FINAL): INDUCCIÓN E INTRODUCCIÓN AL TECNM</h3>
         <p class="text-muted">Visualiza completo el video institucional y adjunta las evidencias solicitadas para finalizar el alta en el catálogo.</p>
 
-        <!-- REPRODUCTOR DE VIDEO INSTITUCIONAL TECNM -->
-        <div class="ratio ratio-16x9 mb-2 shadow-sm rounded overflow-hidden" style="max-height: 440px;">
-            <iframe 
-                src="https://youtube-nocookie.com" 
-                title="TecNM - Video Institucional" 
-                frameborder="0" 
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
-                referrerpolicy="strict-origin-when-cross-origin" 
-                allowfullscreen>
-            </iframe>
-        </div>
-
-        <!-- Enlace de respaldo por si el dueño del canal bloquea la reproducción incrustada -->
-        <div class="text-end mb-4">
-            <a href="https://www.youtube.com/watch?v=5TB0lmEPOYU" target="_blank" class="btn btn-outline-danger btn-sm">
-                ▶ Si el reproductor no carga, haz clic aquí para ver el video en YouTube
-            </a>
+        <!-- REPRODUCTOR LOCAL MP4 SIN BLOQUEOS -->
+        <div class="mb-4 shadow-sm rounded overflow-hidden bg-dark text-center">
+            <video width="100%" style="max-height: 440px;" controls>
+                <source src="<?= Url::to('@web/uploads/induccion.mp4') ?>" type="video/mp4">
+                Tu navegador no soporta la reproducción de video.
+            </video>
         </div>
 
         <?php $form = ActiveForm::begin(['options' => ['enctype' => 'multipart/form-data']]); ?>
