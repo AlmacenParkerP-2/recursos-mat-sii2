@@ -6,6 +6,9 @@ RUN apt-get update && apt-get install -y \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install pdo pdo_mysql gd
 
+# Instalar Composer para descargar las librerías de Yii2 (carpeta vendor)
+COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+
 # Apuntar Apache a la carpeta /web de Yii2
 ENV APACHE_DOCUMENT_ROOT /var/www/html/web
 RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf
@@ -16,6 +19,10 @@ RUN a2enmod rewrite
 
 # Copiar todo el proyecto al servidor
 COPY . /var/www/html/
+
+# Instalar dependencias de Yii2 dentro del contenedor
+WORKDIR /var/www/html
+RUN composer install --no-dev --optimize-autoloader --no-interaction
 
 # Dar permisos de escritura a Yii2 y a la carpeta de evidencias
 RUN mkdir -p /var/www/html/web/assets /var/www/html/runtime /var/www/html/web/uploads \
