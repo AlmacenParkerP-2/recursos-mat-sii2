@@ -13,14 +13,18 @@ $this->params['breadcrumbs'][] = ['label' => 'Proveedores', 'url' => ['index']];
 $this->params['breadcrumbs'][] = $this->title;
 \yii\web\YiiAsset::register($this);
 
-// Consultar registros de las 3 etapas
 $formato1 = SeleccionProveedor::findOne(['proveedor_id' => $model->id]);
 $formato2 = EvaluacionProveedor::findOne(['proveedor_id' => $model->id]);
-$induccion = InduccionTecnm::findOne(['proveedor_id' => $model->id]);
+$personasInduccion = InduccionTecnm::find()->where(['proveedor_id' => $model->id])->all();
+$hoy = new \DateTime('today');
 ?>
 <div class="proveedor-view">
 
-    <div class="card my-4 shadow-sm">
+    <div class="mt-3 mb-2">
+        <?= Html::a('⬅ Regresar al Catálogo de Proveedores', ['index'], ['class' => 'btn btn-outline-secondary fw-bold']) ?>
+    </div>
+
+    <div class="card my-3 shadow-sm">
         <div class="card-header card-header-tecnm d-flex justify-content-between align-items-center">
             <span>Ficha Institucional del Proveedor</span>
             <div>
@@ -92,18 +96,50 @@ $induccion = InduccionTecnm::findOne(['proveedor_id' => $model->id]);
                     <?php endif; ?>
                 </div>
 
-                <!-- PASO 3 (FINAL): Video Inducción TecNM -->
+                <!-- PASO 3 (FINAL): Video Inducción por Persona -->
                 <div class="col-md-4 mb-3 <?= !$formato2 ? 'opacity-50' : '' ?>">
                     <h5 class="fw-bold">Paso 3: Inducción TecNM</h5>
                     <?php if (!$formato2): ?>
                         <p class="text-danger small">Bloqueado (Requiere Paso 2)</p>
                         <button class="btn btn-primary bg-tecnm border-0 btn-sm" disabled>🎥 Iniciar Inducción</button>
-                    <?php elseif (!$induccion): ?>
-                        <p class="text-primary small">Ver video y subir evidencias para finalizar.</p>
+                    <?php elseif (empty($personasInduccion)): ?>
+                        <p class="text-primary small">Registrar personas que vieron el video.</p>
                         <?= Html::a('🎥 Iniciar Inducción', ['induccion-tecnm/create', 'proveedor_id' => $model->id], ['class' => 'btn btn-primary bg-tecnm border-0 btn-sm']) ?>
                     <?php else: ?>
-                        <p class="text-success fw-bold mb-1 small">⭐ APROBADO EN CATÁLOGO (FO-04)</p>
-                        <?= Html::a('Ver Evidencias', ['induccion-tecnm/view', 'id' => $induccion->id], ['class' => 'btn btn-success btn-sm']) ?>
+                        <p class="text-success fw-bold mb-2 small">⭐ APROBADO EN CATÁLOGO (<?= count($personasInduccion) ?> persona(s))</p>
+                        
+                        <!-- LISTA INDIVIDUAL CON CONTADOR DE 1 AÑO POR PERSONA -->
+                        <div class="text-start mb-2">
+                            <?php foreach ($personasInduccion as $p): ?>
+                                <?php
+                                $visto = new \DateTime($p->fecha_registro);
+                                $vence = (clone $visto)->modify('+1 year');
+                                $dias = (int)$hoy->diff($vence)->format('%r%a');
+                                ?>
+                                <div class="bg-light border rounded p-2 mb-2 small">
+                                    <div class="fw-bold text-dark">👤 <?= Html::encode($p->nombres_personas) ?></div>
+                                    <div class="text-muted">Visto: <?= $visto->format('d/m/Y') ?> | Vence: <?= $vence->format('d/m/Y') ?></div>
+                                    <div class="mt-1 d-flex justify-content-between align-items-center">
+                                        <?php if ($dias > 15): ?>
+                                            <span class="badge bg-success">Faltan <?= $dias ?> días</span>
+                                        <?php elseif ($dias > 0): ?>
+                                            <span class="badge bg-warning text-dark">⚠️ Faltan <?= $dias ?> días</span>
+                                        <?php else: ?>
+                                            <span class="badge bg-danger">❌ Vencido (<?= abs($dias) ?>d)</span>
+                                        <?php endif; ?>
+
+                                        <?php if ($dias <= 15): ?>
+                                            <?= Html::a('🔄 Renovar', ['induccion-tecnm/create', 'proveedor_id' => $model->id, 'renovacion_id' => $p->id], ['class' => 'btn btn-warning btn-sm py-0 px-2 fw-bold']) ?>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+
+                        <div class="d-flex justify-content-center gap-1">
+                            <?= Html::a('Ver Evidencias', ['induccion-tecnm/view', 'id' => $personasInduccion[0]->id], ['class' => 'btn btn-success btn-sm']) ?>
+                            <?= Html::a('➕ Agregar Persona', ['induccion-tecnm/create', 'proveedor_id' => $model->id], ['class' => 'btn btn-outline-primary btn-sm fw-bold']) ?>
+                        </div>
                     <?php endif; ?>
                 </div>
 

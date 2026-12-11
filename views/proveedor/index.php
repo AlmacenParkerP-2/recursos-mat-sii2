@@ -15,8 +15,52 @@ use yii\grid\GridView;
 
 $this->title = 'Catálogo de Proveedores';
 $this->params['breadcrumbs'][] = $this->title;
+
+// Revisar vigencia individual de cada persona registrada
+$alertasRenovacion = [];
+$todasInducciones = InduccionTecnm::find()->all();
+$hoy = new \DateTime('today');
+
+foreach ($todasInducciones as $ind) {
+    if (!empty($ind->fecha_registro) && $ind->proveedor) {
+        $fechaVisto = new \DateTime($ind->fecha_registro);
+        $fechaVencimiento = (clone $fechaVisto)->modify('+1 year');
+        $dias = (int)$hoy->diff($fechaVencimiento)->format('%r%a');
+        
+        if ($dias <= 15) {
+            $alertasRenovacion[] = [
+                'id_registro' => $ind->id,
+                'persona' => $ind->nombres_personas,
+                'proveedor' => $ind->proveedor,
+                'dias' => $dias,
+                'fecha_vence' => $fechaVencimiento->format('d/m/Y')
+            ];
+        }
+    }
+}
 ?>
 <div class="proveedor-index">
+
+    <!-- NOTIFICACIÓN DE 15 DÍAS POR PERSONA -->
+    <?php if (!empty($alertasRenovacion)): ?>
+        <div class="alert alert-warning border-warning shadow-sm mt-4" role="alert">
+            <h5 class="alert-heading fw-bold mb-2">🔔 Aviso de Renovación Anual de Video de Inducción (TecNM)</h5>
+            <p class="mb-2 small">Las siguientes personas están a <strong>15 días o menos</strong> de cumplir un año desde que vieron el video y deben volver a verlo:</p>
+            <ul class="mb-0">
+                <?php foreach ($alertasRenovacion as $alerta): ?>
+                    <li class="mb-1">
+                        <strong><?= Html::encode($alerta['persona']) ?></strong> (Empresa: <em><?= Html::encode($alerta['proveedor']->nombre_empresa) ?></em>) — 
+                        <?php if ($alerta['dias'] > 0): ?>
+                            <span class="text-danger fw-bold">Faltan <?= $alerta['dias'] ?> días</span> (Vence el <?= $alerta['fecha_vence'] ?>)
+                        <?php else: ?>
+                            <span class="badge bg-danger">Vencido desde el <?= $alerta['fecha_vence'] ?></span>
+                        <?php endif; ?>
+                        <?= Html::a('🎥 Renovar Persona', ['induccion-tecnm/create', 'proveedor_id' => $alerta['proveedor']->id, 'renovacion_id' => $alerta['id_registro']], ['class' => 'btn btn-dark btn-sm ms-2 py-0']) ?>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+    <?php endif; ?>
 
     <div class="d-flex justify-content-between align-items-center my-4">
         <h2 class="text-dark fw-bold m-0"><?= Html::encode($this->title) ?></h2>
@@ -63,41 +107,56 @@ $this->params['breadcrumbs'][] = $this->title;
                     ],
                     [
                         'attribute' => 'estatus',
-                        'label' => 'Estatus y Calificación',
+                        'label' => 'Estatus y Vigencia',
                         'format' => 'raw',
-                        'headerOptions' => ['style' => 'width: 240px;', 'class' => 'text-center'],
+                        'headerOptions' => ['style' => 'width: 260px;', 'class' => 'text-center'],
                         'contentOptions' => ['class' => 'text-center'],
                         'value' => function ($model) {
                             $estatusRaw = !empty($model->estatus) ? $model->estatus : 'Pendiente';
                             
-                            // Consultar el avance en las 3 etapas
                             $f1 = SeleccionProveedor::findOne(['proveedor_id' => $model->id]);
                             $f2 = EvaluacionProveedor::findOne(['proveedor_id' => $model->id]);
-                            $induccion = InduccionTecnm::findOne(['proveedor_id' => $model->id]);
+                            $personas = InduccionTecnm::find()->where(['proveedor_id' => $model->id])->all();
                             
                             $puntos = '';
                             if ($f2) {
-                                $puntos = ' | Calif: ' . $f2->total_puntos . ' pts';
+                                $puntos = ' | ' . $f2->total_puntos . ' pts';
                             } elseif ($f1) {
-                                $puntos = ' | Calif: ' . $f1->total_puntos . ' pts';
+                                $puntos = ' | ' . $f1->total_puntos . ' pts';
                             }
 
-                            // 1. Si fue rechazado en alguna evaluación
                             if (strpos($estatusRaw, 'Rechazado') !== false) {
                                 return '<span class="badge bg-danger fs-6 px-3 py-2 shadow-sm">Rechazado' . $puntos . '</span>';
                             }
 
-                            // 2. Si ya terminó las 3 etapas (incluyendo el video de inducción)
-                            if ($induccion || $estatusRaw === 'Aprobado en Catálogo') {
-                                return '<span class="badge bg-success fs-6 px-3 py-2 shadow-sm">Aprobado' . $puntos . '</span>';
+                            if (!empty($personas) || $estatusRaw === 'Aprobado en Catálogo') {
+                                $hoy = new \DateTime('today');
+                                $menorDias = null;
+
+                                foreach ($personas as $p) {
+                                    if (!empty($p->fecha_registro)) {
+                                        $vence = (new \DateTime($p->fecha_registro))->modify('+1 year');
+                                        $d = (int)$hoy->diff($vence)->format('%r%a');
+                                        if ($menorDias === null || $d < $menorDias) {
+                                            $menorDias = $d;
+                                        }
+                                    }
+                                }
+
+                                if ($menorDias !== null && $menorDias <= 0) {
+                                    return '<span class="badge bg-danger fs-6 px-3 py-2 shadow-sm">⚠️ Inducción Vencida' . $puntos . '</span>';
+                                } elseif ($menorDias !== null && $menorDias <= 15) {
+                                    return '<span class="badge bg-warning text-dark fs-6 px-3 py-2 shadow-sm">⏳ Renovar en ' . $menorDias . 'd' . $puntos . '</span>';
+                                }
+
+                                $infoPersonas = !empty($personas) ? '<div class="small text-muted mt-1">👥 ' . count($personas) . ' persona(s) vigente(s)</div>' : '';
+                                return '<span class="badge bg-success fs-6 px-3 py-2 shadow-sm">Aprobado' . $puntos . '</span>' . $infoPersonas;
                             }
 
-                            // 3. Si ya tiene las evaluaciones FO-01/FO-02 pero aún NO sube la evidencia del video
                             if ($f2 || $f1 || strpos($estatusRaw, 'Evaluado') !== false || strpos($estatusRaw, 'Aprobado F1') !== false) {
                                 return '<span class="badge bg-warning text-dark fs-6 px-3 py-2 shadow-sm">🎥 Pendiente Video' . $puntos . '</span>';
                             }
 
-                            // 4. Si es recién registrado y no ha iniciado ningún paso
                             return '<span class="badge bg-info text-dark fs-6 px-3 py-2 shadow-sm">Pendiente</span>';
                         },
                     ],

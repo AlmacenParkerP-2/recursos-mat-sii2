@@ -10,67 +10,85 @@ use yii\web\UploadedFile;
 
 class InduccionTecnmController extends Controller
 {
-    public function actionCreate($proveedor_id = null)
+    public function actionCreate($proveedor_id = null, $renovacion_id = null)
     {
-        $model = new InduccionTecnm();
-
-        if ($proveedor_id !== null) {
-            $model->proveedor_id = $proveedor_id;
-        } elseif (isset($_GET['proveedor_id'])) {
-            $model->proveedor_id = $_GET['proveedor_id'];
-        }
+        $idProv = $proveedor_id ?? $_GET['proveedor_id'] ?? null;
+        $renovacion = $renovacion_id ? InduccionTecnm::findOne($renovacion_id) : null;
 
         if ($this->request->isPost) {
-            if ($model->load($this->request->post())) {
-                $model->archivo_video = UploadedFile::getInstance($model, 'archivo_video');
-                $model->archivo_identificacion = UploadedFile::getInstance($model, 'archivo_identificacion');
+            $personasPost = Yii::$app->request->post('Personas', []);
+            $rutaBase = Yii::getAlias('@webroot/uploads/');
+            if (!is_dir($rutaBase)) {
+                mkdir($rutaBase, 0777, true);
+            }
 
-                if ($model->archivo_video && $model->archivo_identificacion && !empty($model->nombres_personas)) {
-                    $rutaBase = Yii::getAlias('@webroot/uploads/');
-                    if (!is_dir($rutaBase)) {
-                        mkdir($rutaBase, 0777, true);
+            $guardados = 0;
+
+            foreach ($personasPost as $index => $datos) {
+                $nombre = trim($datos['nombre'] ?? '');
+                $fileVideo = UploadedFile::getInstanceByName("Personas[$index][archivo_video]");
+                $fileId = UploadedFile::getInstanceByName("Personas[$index][archivo_identificacion]");
+
+                if (!empty($nombre) && $fileVideo && $fileId) {
+                    // Si es renovación de una persona existente, actualizamos su registro; si no, creamos uno nuevo
+                    $registro = ($renovacion && $index == 0) ? $renovacion : new InduccionTecnm();
+                    $registro->proveedor_id = $idProv;
+                    $registro->nombres_personas = $nombre;
+
+                    $sufijo = $idProv . '_' . $index . '_' . time();
+                    $nombreVideo = 'video_' . $sufijo . '.' . $fileVideo->extension;
+                    $nombreId = 'id_' . $sufijo . '.' . $fileId->extension;
+
+                    $fileVideo->saveAs($rutaBase . $nombreVideo);
+                    $fileId->saveAs($rutaBase . $nombreId);
+
+                    $registro->evidencia_video = 'uploads/' . $nombreVideo;
+                    $registro->evidencia_identificacion = 'uploads/' . $nombreId;
+                    $registro->fecha_registro = date('Y-m-d H:i:s'); // Inicia vigencia de 1 año para esta persona
+
+                    if ($registro->save(false)) {
+                        $guardados++;
                     }
-
-                    $nombreVideo = 'video_' . $model->proveedor_id . '_' . time() . '.' . $model->archivo_video->extension;
-                    $nombreId = 'id_' . $model->proveedor_id . '_' . time() . '.' . $model->archivo_identificacion->extension;
-
-                    $model->archivo_video->saveAs($rutaBase . $nombreVideo);
-                    $model->archivo_identificacion->saveAs($rutaBase . $nombreId);
-
-                    $model->evidencia_video = 'uploads/' . $nombreVideo;
-                    $model->evidencia_identificacion = 'uploads/' . $nombreId;
-
-                    if ($model->save(false)) {
-                        // Al terminar la inducción, el proveedor queda Aprobado en el Catálogo Oficial
-                        $proveedor = \app\models\Proveedor::findOne($model->proveedor_id);
-                        if ($proveedor) {
-                            $proveedor->estatus = 'Aprobado en Catálogo';
-                            $proveedor->save(false);
-                        }
-
-                        Yii::$app->session->setFlash('success', '⭐ ¡Proceso Terminado! El proveedor completó la inducción y ya forma parte del Catálogo Oficial (FO-04).');
-                        return $this->redirect(['proveedor/view', 'id' => $model->proveedor_id]);
-                    }
-                } else {
-                    Yii::$app->session->setFlash('error', '⚠️ Todos los campos y ambas imágenes son obligatorios.');
                 }
+            }
+
+            if ($guardados > 0) {
+                $proveedor = \app\models\Proveedor::findOne($idProv);
+                if ($proveedor) {
+                    $proveedor->estatus = 'Aprobado en Catálogo';
+                    $proveedor->save(false);
+                }
+
+                Yii::$app->session->setFlash('success', "⭐ Se guardó correctamente la evidencia y vigencia anual de {$guardados} persona(s).");
+                return $this->redirect(['proveedor/view', 'id' => $idProv]);
+            } else {
+                Yii::$app->session->setFlash('error', '⚠️ Debes llenar el nombre y subir ambas imágenes (video e identificación) para cada persona.');
             }
         }
 
         return $this->render('create', [
-            'model' => $model,
+            'proveedor_id' => $idProv,
+            'renovacion' => $renovacion,
         ]);
     }
 
     public function actionView($id)
     {
-        $model = InduccionTecnm::findOne($id);
-        if (!$model) {
+        $registro = InduccionTecnm::findOne($id);
+        if (!$registro) {
             throw new NotFoundHttpException('El registro de inducción no existe.');
         }
 
+        // Obtener todas las personas registradas para este proveedor
+        $personas = InduccionTecnm::find()
+            ->where(['proveedor_id' => $registro->proveedor_id])
+            ->orderBy(['id' => SORT_ASC])
+            ->all();
+
         return $this->render('view', [
-            'model' => $model,
+            'personas' => $personas,
+            'proveedor_id' => $registro->proveedor_id,
         ]);
     }
 }
+    
