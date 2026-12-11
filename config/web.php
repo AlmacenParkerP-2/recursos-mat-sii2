@@ -5,6 +5,7 @@ $db = require __DIR__ . '/db.php';
 
 $config = [
     'id' => 'basic',
+    'defaultRoute' => 'proveedor/index',
     'basePath' => dirname(__DIR__),
     'bootstrap' => ['log'],
     'container' => [

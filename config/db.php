@@ -1,14 +1,15 @@
 <?php
 
-return [
-    'class' => \yii\db\Connection::class,
-    'dsn' => 'mysql:host=localhost;dbname=recursos_mat_db',
-'username' => 'root',
-'password' => '',
-    'charset' => 'utf8',
+$host = getenv('DB_HOST') ?: 'localhost';
+$port = getenv('DB_PORT') ?: '3306';
+$dbname = getenv('DB_NAME') ?: 'recursos_mat_db';
+$username = getenv('DB_USER') ?: 'root';
+$password = getenv('DB_PASS') !== false ? getenv('DB_PASS') : '';
 
-    // Schema cache options (for production environment)
-    //'enableSchemaCache' => true,
-    //'schemaCacheDuration' => 60,
-    //'schemaCache' => 'cache',
+return [
+    'class' => 'yii\db\Connection',
+    'dsn' => "mysql:host={$host};port={$port};dbname={$dbname}",
+    'username' => $username,
+    'password' => $password,
+    'charset' => 'utf8',
 ];
